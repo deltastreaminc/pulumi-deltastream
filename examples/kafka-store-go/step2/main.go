@@ -32,14 +32,14 @@ func main() {
 				SaslHashFunction: pulumi.String("SHA512"),
 				SaslUsername:     pulumi.StringPtr(saslUser),
 				SaslPassword:     pulumi.StringPtr(saslPass),
-				// In-place update vs step1: enable server hostname verification.
-				TlsVerifyServerHostname: pulumi.BoolPtr(true),
+				// In-place update vs step1 (default is true): disable hostname verification.
+				TlsVerifyServerHostname: pulumi.BoolPtr(false),
 			}).ToKafkaInputsPtrOutput(),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err
 		}
-		ctx.Export("store_auth_mode", pulumi.String("SHA512_VERIFY_HOSTNAME"))
+		ctx.Export("store_auth_mode", pulumi.String("SHA512_NO_VERIFY_HOSTNAME"))
 		ctx.Export("store_state", store.State)
 		return nil
 	})

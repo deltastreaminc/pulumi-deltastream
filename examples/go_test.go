@@ -73,9 +73,9 @@ func TestKafkaStoreUpdateGo(t *testing.T) {
 			Dir:      step2Dir,
 			Additive: true,
 			ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
-				// After update, hostname verification is enabled
+				// After update, hostname verification is disabled
 				if mode, ok := stackInfo.Outputs["store_auth_mode"]; ok {
-					require.Equal(t, "SHA512_VERIFY_HOSTNAME", mode.(string))
+					require.Equal(t, "SHA512_NO_VERIFY_HOSTNAME", mode.(string))
 				}
 				if st, ok := stackInfo.Outputs["store_state"]; ok {
 					require.NotEmpty(t, st)
