@@ -15,10 +15,10 @@ func main() {
 		apiKey := os.Getenv("DELTASTREAM_API_KEY")
 		server := os.Getenv("DELTASTREAM_SERVER")
 
-		iamUris := os.Getenv("KAFKA_MSK_IAM_URIS")
-		iamRole := os.Getenv("KAFKA_MSK_IAM_ROLE_ARN")
-		iamRegion := os.Getenv("KAFKA_MSK_AWS_REGION")
-		if apiKey == "" || server == "" || iamUris == "" || iamRole == "" || iamRegion == "" {
+		saslUris := os.Getenv("KAFKA_SASL_URIS")
+		saslUser := os.Getenv("KAFKA_SASL_USERNAME")
+		saslPass := os.Getenv("KAFKA_SASL_PASSWORD")
+		if apiKey == "" || server == "" || saslUris == "" || saslUser == "" || saslPass == "" {
 			return nil
 		}
 
@@ -79,10 +79,10 @@ func main() {
 		kafkaStore, err := deltastream.NewStore(ctx, "kafkaStore", &deltastream.StoreArgs{
 			Name: pulumi.String(kafkaStoreName),
 			Kafka: (deltastream.KafkaInputsArgs{
-				Uris:             pulumi.String(iamUris),
-				MskIamRoleArn:    pulumi.StringPtr(iamRole),
-				MskAwsRegion:     pulumi.StringPtr(iamRegion),
-				SaslHashFunction: pulumi.String("AWS_MSK_IAM"),
+				Uris:             pulumi.String(saslUris),
+				SaslHashFunction: pulumi.String("SHA512"),
+				SaslUsername:     pulumi.StringPtr(saslUser),
+				SaslPassword:     pulumi.StringPtr(saslPass),
 			}).ToKafkaInputsPtrOutput(),
 		}, pulumi.Provider(prov))
 		if err != nil {

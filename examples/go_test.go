@@ -51,8 +51,8 @@ func TestKafkaStoreUpdateGo(t *testing.T) {
 	err = yaml.Unmarshal(data, &creds)
 	require.NoError(t, err)
 
-	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" || creds.IamKafkaUris == "" || creds.MskRole == "" || creds.MskRegion == "" {
-		t.Skip("Skipping Kafka store update test: missing required Kafka/MSK env vars")
+	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
+		t.Skip("Skipping Kafka store update test: missing required Kafka SASL env vars")
 	}
 	base := getGoBaseOptions(t)
 	step1Dir := filepath.Join(getCwd(t), "kafka-store-go", "step1")
@@ -68,17 +68,14 @@ func TestKafkaStoreUpdateGo(t *testing.T) {
 			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
 			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
 			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
-			"KAFKA_MSK_IAM_URIS=" + creds.IamKafkaUris,
-			"KAFKA_MSK_IAM_ROLE_ARN=" + creds.MskRole,
-			"KAFKA_MSK_AWS_REGION=" + creds.MskRegion,
 		},
 		EditDirs: []integration.EditDir{{
 			Dir:      step2Dir,
 			Additive: true,
 			ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
-				// After update, auth mode should switch
+				// After update, hostname verification is enabled
 				if mode, ok := stackInfo.Outputs["store_auth_mode"]; ok {
-					require.Equal(t, "AWS_MSK_IAM", mode.(string))
+					require.Equal(t, "SHA512_VERIFY_HOSTNAME", mode.(string))
 				}
 				if st, ok := stackInfo.Outputs["store_state"]; ok {
 					require.NotEmpty(t, st)
@@ -302,9 +299,9 @@ func TestObjectGo(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"KAFKA_MSK_IAM_URIS=" + os.Getenv("KAFKA_MSK_IAM_URIS"),
-			"KAFKA_MSK_IAM_ROLE_ARN=" + os.Getenv("KAFKA_MSK_IAM_ROLE_ARN"),
-			"KAFKA_MSK_AWS_REGION=" + os.Getenv("KAFKA_MSK_AWS_REGION"),
+			"KAFKA_SASL_URIS=" + os.Getenv("KAFKA_SASL_URIS"),
+			"KAFKA_SASL_USERNAME=" + os.Getenv("KAFKA_SASL_USERNAME"),
+			"KAFKA_SASL_PASSWORD=" + os.Getenv("KAFKA_SASL_PASSWORD"),
 		},
 		EditDirs: []integration.EditDir{{
 			Dir:      step2,
@@ -336,8 +333,8 @@ func TestQueryGo(t *testing.T) {
 	err = yaml.Unmarshal(data, &creds)
 	require.NoError(t, err)
 
-	if creds.IamKafkaUris == "" || creds.MskRole == "" || creds.MskRegion == "" {
-		t.Skip("Skipping Query test: missing Kafka IAM env vars")
+	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
+		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "query-go"),
@@ -348,9 +345,9 @@ func TestQueryGo(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"KAFKA_MSK_IAM_URIS=" + creds.IamKafkaUris,
-			"KAFKA_MSK_IAM_ROLE_ARN=" + creds.MskRole,
-			"KAFKA_MSK_AWS_REGION=" + creds.MskRegion,
+			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
+			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
+			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
 		},
 		ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
 			if pv, ok := stackInfo.Outputs["pageviews_fqn"]; ok {
@@ -386,8 +383,8 @@ func TestApplicationGo(t *testing.T) {
 	err = yaml.Unmarshal(data, &creds)
 	require.NoError(t, err)
 
-	if creds.IamKafkaUris == "" || creds.MskRole == "" || creds.MskRegion == "" {
-		t.Skip("Skipping Application test: missing Kafka IAM env vars")
+	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
+		t.Skip("Skipping Application test: missing Kafka SASL credentials")
 	}
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "application-go"),
@@ -398,9 +395,9 @@ func TestApplicationGo(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"KAFKA_MSK_IAM_URIS=" + creds.IamKafkaUris,
-			"KAFKA_MSK_IAM_ROLE_ARN=" + creds.MskRole,
-			"KAFKA_MSK_AWS_REGION=" + creds.MskRegion,
+			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
+			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
+			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
 
 			"SNOWFLAKE_URIS=" + creds.SnowflakeUris,
 			"SNOWFLAKE_ACCOUNT_ID=" + creds.SnowflakeAccountId,

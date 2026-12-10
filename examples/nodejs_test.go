@@ -44,8 +44,8 @@ func TestQueryTs(t *testing.T) {
 	err = yaml.Unmarshal(data, &creds)
 	require.NoError(t, err)
 
-	if creds.IamKafkaUris == "" || creds.MskRole == "" || creds.MskRegion == "" {
-		t.Skip("Skipping Query test: missing Kafka IAM env vars")
+	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
+		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
 
 	step1Dir := filepath.Join(getCwd(t), "query-ts", "step1")
@@ -63,9 +63,9 @@ func TestQueryTs(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"KAFKA_MSK_IAM_URIS=" + creds.IamKafkaUris,
-			"KAFKA_MSK_IAM_ROLE_ARN=" + creds.MskRole,
-			"KAFKA_MSK_AWS_REGION=" + creds.MskRegion,
+			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
+			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
+			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
 		},
 		ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
 			if pv, ok := stackInfo.Outputs["pageviews_fqn"]; ok {

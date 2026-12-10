@@ -9,14 +9,14 @@ if (!process.env.DELTASTREAM_API_KEY) {
 if (!process.env.DELTASTREAM_SERVER) {
     throw new Error("DELTASTREAM_SERVER is required");
 }
-if (!process.env.KAFKA_MSK_IAM_URIS) {
-    throw new Error("KAFKA_MSK_IAM_URIS is required");
+if (!process.env.KAFKA_SASL_URIS) {
+    throw new Error("KAFKA_SASL_URIS is required");
 }
-if (!process.env.KAFKA_MSK_IAM_ROLE_ARN) {
-    throw new Error("KAFKA_MSK_IAM_ROLE_ARN is required");
+if (!process.env.KAFKA_SASL_USERNAME) {
+    throw new Error("KAFKA_SASL_USERNAME is required");
 }
-if (!process.env.KAFKA_MSK_AWS_REGION) {
-    throw new Error("KAFKA_MSK_AWS_REGION is required");
+if (!process.env.KAFKA_SASL_PASSWORD) {
+    throw new Error("KAFKA_SASL_PASSWORD is required");
 }
 
 const provider = new deltastream.Provider("deltastream", {
@@ -43,14 +43,14 @@ const db = new deltastream.Database("queryDb", {
 // Use public namespace directly (auto-created with database)
 const nsName = "public";
 
-// Kafka store with AWS MSK IAM authentication
+// Kafka store (WarpStream) with SASL SCRAM-SHA-512 authentication
 const kafkaStore = new deltastream.Store("kafkaStore", {
     name: kafkaStoreName,
     kafka: {
-        uris: process.env.KAFKA_MSK_IAM_URIS,
-        mskIamRoleArn: process.env.KAFKA_MSK_IAM_ROLE_ARN,
-        mskAwsRegion: process.env.KAFKA_MSK_AWS_REGION,
-        saslHashFunction: "AWS_MSK_IAM",
+        uris: process.env.KAFKA_SASL_URIS,
+        saslHashFunction: "SHA512",
+        saslUsername: process.env.KAFKA_SASL_USERNAME,
+        saslPassword: process.env.KAFKA_SASL_PASSWORD,
     },
 }, { provider });
 

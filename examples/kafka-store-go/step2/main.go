@@ -12,10 +12,10 @@ func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
 		apiKey := os.Getenv("DELTASTREAM_API_KEY")
 		server := os.Getenv("DELTASTREAM_SERVER")
-		bootstrap := os.Getenv("KAFKA_MSK_AIM_URIS")
-		roleArn := os.Getenv("KAFKA_MSK_IAM_ROLE_ARN")
-		region := os.Getenv("KAFKA_MSK_AWS_REGION")
-		if apiKey == "" || server == "" || bootstrap == "" || roleArn == "" || region == "" {
+		bootstrap := os.Getenv("KAFKA_SASL_URIS")
+		saslUser := os.Getenv("KAFKA_SASL_USERNAME")
+		saslPass := os.Getenv("KAFKA_SASL_PASSWORD")
+		if apiKey == "" || server == "" || bootstrap == "" || saslUser == "" || saslPass == "" {
 			return nil
 		}
 		prov, err := ds.NewProvider(ctx, "deltastream", &ds.ProviderArgs{
@@ -29,15 +29,17 @@ func main() {
 			Name: pulumi.String("pulumi_kafka_store"),
 			Kafka: (ds.KafkaInputsArgs{
 				Uris:             pulumi.String(bootstrap),
-				SaslHashFunction: pulumi.String("AWS_MSK_IAM"),
-				MskIamRoleArn:    pulumi.StringPtr(roleArn),
-				MskAwsRegion:     pulumi.StringPtr(region),
+				SaslHashFunction: pulumi.String("SHA512"),
+				SaslUsername:     pulumi.StringPtr(saslUser),
+				SaslPassword:     pulumi.StringPtr(saslPass),
+				// In-place update vs step1: enable server hostname verification.
+				TlsVerifyServerHostname: pulumi.BoolPtr(true),
 			}).ToKafkaInputsPtrOutput(),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err
 		}
-		ctx.Export("store_auth_mode", pulumi.String("AWS_MSK_IAM"))
+		ctx.Export("store_auth_mode", pulumi.String("SHA512_VERIFY_HOSTNAME"))
 		ctx.Export("store_state", store.State)
 		return nil
 	})
