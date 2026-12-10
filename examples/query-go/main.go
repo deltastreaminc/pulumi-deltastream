@@ -35,7 +35,7 @@ func main() {
 		kafkaStoreName := fmt.Sprintf("pulumi_query_kafka_%s", suffix)
 		// Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 		pageviewsTopic := "pageviews"
-		pageviews6Topic := fmt.Sprintf("pulumi_pageviews_6")
+		pageviews6Topic := fmt.Sprintf("pageviews_pulumi_6")
 
 		// Create database and use public namespace
 		db, err := deltastream.NewDatabase(ctx, "queryDb", &deltastream.DatabaseArgs{

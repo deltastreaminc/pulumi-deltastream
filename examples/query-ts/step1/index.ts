@@ -33,7 +33,7 @@ const dbName = `pulumi_query_db_${suffix}`;
 const kafkaStoreName = `pulumi_query_kafka_${suffix}`;
 // Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 const pageviewsTopic = "pageviews";
-const pageviews6Topic = "pulumi_pageviews_6";
+const pageviews6Topic = "pageviews_pulumi_6";
 
 // Create database and use public namespace
 const db = new deltastream.Database("queryDb", {
