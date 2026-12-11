@@ -38,25 +38,43 @@ func main() {
 				}
 				ctx.Export("db_owner", pulumi.String(lookup.Owner))
 
-				// List databases only after the database exists, and verify the list
-				// actually contains it (rather than relying on a count that depends
-				// on whatever else lives in the org).
-				dbs, err := ds.GetDatabases(ctx, &ds.GetDatabasesArgs{}, pulumi.Provider(prov))
-				if err != nil {
-					return err
-				}
-				found := false
-				for _, d := range dbs.Databases {
-					if d.Name == "pulumi_db_go" {
-						found = true
-						break
-					}
-				}
-				ctx.Export("dbs_count", pulumi.Int(len(dbs.Databases)))
-				ctx.Export("dbs_contains_created", pulumi.Bool(found))
 				return nil
 			})
 		}
+
+		// List databases only after the database exists and verify the listing
+		// contains it, rather than relying on a count that depends on whatever
+		// else lives in the org. These are real Outputs exported at top level
+		// (exports made from inside an Apply callback can be dropped).
+		listDBs := func(name string) ([]string, error) {
+			dbs, err := ds.GetDatabases(ctx, &ds.GetDatabasesArgs{}, pulumi.Provider(prov))
+			if err != nil {
+				return nil, err
+			}
+			names := make([]string, 0, len(dbs.Databases))
+			for _, d := range dbs.Databases {
+				names = append(names, d.Name)
+			}
+			return names, nil
+		}
+		dbsCount := db.Name.ApplyT(func(name string) (int, error) {
+			names, err := listDBs(name)
+			return len(names), err
+		}).(pulumi.IntOutput)
+		dbsContainsCreated := db.Name.ApplyT(func(name string) (bool, error) {
+			names, err := listDBs(name)
+			if err != nil {
+				return false, err
+			}
+			for _, n := range names {
+				if n == name {
+					return true, nil
+				}
+			}
+			return false, nil
+		}).(pulumi.BoolOutput)
+		ctx.Export("dbs_count", dbsCount)
+		ctx.Export("dbs_contains_created", dbsContainsCreated)
 
 		// Create a namespace in the database
 		ns, err := ds.NewNamespace(ctx, "pulumi-ns", &ds.NamespaceArgs{
