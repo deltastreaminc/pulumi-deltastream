@@ -48,6 +48,7 @@ func TestQueryTs(t *testing.T) {
 		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
 
+	EnsureFixtures(t, QueryFixtures)
 	step1Dir := filepath.Join(getCwd(t), "query-ts", "step1")
 	step2Dir := filepath.Join(getCwd(t), "query-ts", "step2")
 
@@ -63,9 +64,8 @@ func TestQueryTs(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
-			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
-			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
+			"IT_DATABASE=" + QueryFixtures.Database,
+			"IT_KAFKA_STORE=" + QueryFixtures.KafkaStore,
 		},
 		ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
 			if pv, ok := stackInfo.Outputs["pageviews_fqn"]; ok {

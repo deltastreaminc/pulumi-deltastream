@@ -1,6 +1,5 @@
 import * as pulumi from "@pulumi/pulumi";
 import * as deltastream from "@deltastream/pulumi-deltastream";
-import * as crypto from "crypto";
 
 // Validate required environment variables
 if (!process.env.DELTASTREAM_API_KEY) {
@@ -9,14 +8,11 @@ if (!process.env.DELTASTREAM_API_KEY) {
 if (!process.env.DELTASTREAM_SERVER) {
     throw new Error("DELTASTREAM_SERVER is required");
 }
-if (!process.env.KAFKA_SASL_URIS) {
-    throw new Error("KAFKA_SASL_URIS is required");
+if (!process.env.IT_DATABASE) {
+    throw new Error("IT_DATABASE is required");
 }
-if (!process.env.KAFKA_SASL_USERNAME) {
-    throw new Error("KAFKA_SASL_USERNAME is required");
-}
-if (!process.env.KAFKA_SASL_PASSWORD) {
-    throw new Error("KAFKA_SASL_PASSWORD is required");
+if (!process.env.IT_KAFKA_STORE) {
+    throw new Error("IT_KAFKA_STORE is required");
 }
 
 const provider = new deltastream.Provider("deltastream", {
@@ -24,50 +20,30 @@ const provider = new deltastream.Provider("deltastream", {
     apiKey: process.env.DELTASTREAM_API_KEY,
 });
 
-// Derive a short suffix from stack and project to avoid global name collisions across test runs
-const stackID = `${pulumi.getStack()}-${pulumi.getProject()}`;
-const hash = crypto.createHash('sha1').update(stackID).digest('hex');
-const suffix = hash.substring(0, 6);
-
-const dbName = `pulumi_query_db_${suffix}`;
-const kafkaStoreName = `pulumi_query_kafka_${suffix}`;
+// Shared fixtures (created outside Pulumi by EnsureFixtures; never created or deleted here)
+const dbName = process.env.IT_DATABASE;
+const kafkaStoreName = process.env.IT_KAFKA_STORE;
 // Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 const pageviewsTopic = "pageviews";
 const pageviews6Topic = "pageviews_pulumi_6";
 
-// Create database and use public namespace
-const db = new deltastream.Database("queryDb", {
-    name: dbName,
-}, { provider });
-
-// Use public namespace directly (auto-created with database)
+// Use the shared database's public namespace
 const nsName = "public";
-
-// Kafka store (WarpStream) with SASL SCRAM-SHA-512 authentication
-const kafkaStore = new deltastream.Store("kafkaStore", {
-    name: kafkaStoreName,
-    kafka: {
-        uris: process.env.KAFKA_SASL_URIS,
-        saslHashFunction: "SHA512",
-        saslUsername: process.env.KAFKA_SASL_USERNAME,
-        saslPassword: process.env.KAFKA_SASL_PASSWORD,
-    },
-}, { provider });
 
 // Pageviews stream (source)
 const pageviews = new deltastream.DeltaStreamObject("pageviewsStream", {
-    database: db.name,
+    database: dbName,
     namespace: nsName,
-    store: kafkaStore.name,
-    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviewsTopic}','value.format'='json');`,
+    store: kafkaStoreName,
+    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_TS (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviewsTopic}','value.format'='json');`,
 }, { provider });
 
 // Sink stream (PAGEVIEWS_6) for the query
 const pageviews6 = new deltastream.DeltaStreamObject("pageviews6Stream", {
-    database: db.name,
+    database: dbName,
     namespace: nsName,
-    store: kafkaStore.name,
-    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=1);`,
+    store: kafkaStoreName,
+    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6_TS (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=1);`,
 }, { provider });
 
 // Query: copy from pageviews stream into sink stream
