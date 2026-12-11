@@ -67,7 +67,7 @@ const pageviews6 = new deltastream.DeltaStreamObject("pageviews6Stream", {
     database: db.name,
     namespace: nsName,
     store: kafkaStore.name,
-    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=2);`,
+    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=1);`,
 }, { provider });
 
 // Query: copy from pageviews stream into sink stream

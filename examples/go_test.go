@@ -29,9 +29,10 @@ func TestBasicGo(t *testing.T) {
 		},
 		ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
 			require.NotEmpty(t, stackInfo.Outputs["db_createdAt"])
-			if v, ok := stackInfo.Outputs["dbs_count"]; ok {
-				require.Greater(t, v.(float64), float64(1))
-			}
+			// The listing must include the database this test created; a bare
+			// count would depend on whatever else exists in the org.
+			require.Equal(t, true, stackInfo.Outputs["dbs_contains_created"], "GetDatabases should list the created database")
+			require.GreaterOrEqual(t, stackInfo.Outputs["dbs_count"].(float64), float64(1))
 			require.NotEmpty(t, stackInfo.Outputs["ns_createdAt"])
 			if v, ok := stackInfo.Outputs["namespaces_count"]; ok {
 				require.GreaterOrEqual(t, v.(float64), float64(1))

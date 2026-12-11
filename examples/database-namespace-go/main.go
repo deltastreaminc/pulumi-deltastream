@@ -37,13 +37,25 @@ func main() {
 					return err
 				}
 				ctx.Export("db_owner", pulumi.String(lookup.Owner))
+
+				// List databases only after the database exists, and verify the list
+				// actually contains it (rather than relying on a count that depends
+				// on whatever else lives in the org).
+				dbs, err := ds.GetDatabases(ctx, &ds.GetDatabasesArgs{}, pulumi.Provider(prov))
+				if err != nil {
+					return err
+				}
+				found := false
+				for _, d := range dbs.Databases {
+					if d.Name == "pulumi_db_go" {
+						found = true
+						break
+					}
+				}
+				ctx.Export("dbs_count", pulumi.Int(len(dbs.Databases)))
+				ctx.Export("dbs_contains_created", pulumi.Bool(found))
 				return nil
 			})
-			dbs, err := ds.GetDatabases(ctx, &ds.GetDatabasesArgs{}, pulumi.Provider(prov))
-			if err != nil {
-				return err
-			}
-			ctx.Export("dbs_count", pulumi.Int(len(dbs.Databases)))
 		}
 
 		// Create a namespace in the database

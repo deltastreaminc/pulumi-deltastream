@@ -73,7 +73,7 @@ func main() {
 		// Sink stream (PAGEVIEWS_6) for the query
 		pageviews6, err := deltastream.NewDeltaStreamObject(ctx, "pageviews6Stream", &deltastream.DeltaStreamObjectArgs{
 			Database: db.Name, Namespace: nsName, Store: kafkaStore.Name,
-			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=2);", pageviews6Topic),
+			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=1);", pageviews6Topic),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err
