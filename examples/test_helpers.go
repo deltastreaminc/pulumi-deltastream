@@ -15,9 +15,6 @@ type KafkaCreds struct {
 	SaslKafkaUris string `yaml:"saslKafkaUris"`
 	SaslUser      string `yaml:"saslUser"`
 	SaslPass      string `yaml:"saslPass"`
-	IamKafkaUris  string `yaml:"iamKafkaUris"`
-	MskRole       string `yaml:"mskRole"`
-	MskRegion     string `yaml:"mskRegion"`
 
 	// SASL + TLS CA certificate store credentials.
 	KafkaWithCaUris      string `yaml:"kafkaWithCaUris"`

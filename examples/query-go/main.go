@@ -14,10 +14,10 @@ func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
 		apiKey := os.Getenv("DELTASTREAM_API_KEY")
 		server := os.Getenv("DELTASTREAM_SERVER")
-		iamUris := os.Getenv("KAFKA_MSK_IAM_URIS")
-		iamRole := os.Getenv("KAFKA_MSK_IAM_ROLE_ARN")
-		iamRegion := os.Getenv("KAFKA_MSK_AWS_REGION")
-		if apiKey == "" || server == "" || iamUris == "" || iamRole == "" || iamRegion == "" {
+		saslUris := os.Getenv("KAFKA_SASL_URIS")
+		saslUser := os.Getenv("KAFKA_SASL_USERNAME")
+		saslPass := os.Getenv("KAFKA_SASL_PASSWORD")
+		if apiKey == "" || server == "" || saslUris == "" || saslUser == "" || saslPass == "" {
 			return nil
 		}
 
@@ -35,7 +35,7 @@ func main() {
 		kafkaStoreName := fmt.Sprintf("pulumi_query_kafka_%s", suffix)
 		// Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 		pageviewsTopic := "pageviews"
-		pageviews6Topic := fmt.Sprintf("pulumi_pageviews_6")
+		pageviews6Topic := fmt.Sprintf("pageviews_pulumi_6")
 
 		// Create database and use public namespace
 		db, err := deltastream.NewDatabase(ctx, "queryDb", &deltastream.DatabaseArgs{
@@ -51,10 +51,10 @@ func main() {
 		kafkaStore, err := deltastream.NewStore(ctx, "kafkaStore", &deltastream.StoreArgs{
 			Name: pulumi.String(kafkaStoreName),
 			Kafka: (deltastream.KafkaInputsArgs{
-				Uris:             pulumi.String(iamUris),
-				MskIamRoleArn:    pulumi.StringPtr(iamRole),
-				MskAwsRegion:     pulumi.StringPtr(iamRegion),
-				SaslHashFunction: pulumi.String("AWS_MSK_IAM"),
+				Uris:             pulumi.String(saslUris),
+				SaslHashFunction: pulumi.String("SHA512"),
+				SaslUsername:     pulumi.StringPtr(saslUser),
+				SaslPassword:     pulumi.StringPtr(saslPass),
 			}).ToKafkaInputsPtrOutput(),
 		}, pulumi.Provider(prov))
 		if err != nil {
@@ -73,7 +73,7 @@ func main() {
 		// Sink stream (PAGEVIEWS_6) for the query
 		pageviews6, err := deltastream.NewDeltaStreamObject(ctx, "pageviews6Stream", &deltastream.DeltaStreamObjectArgs{
 			Database: db.Name, Namespace: nsName, Store: kafkaStore.Name,
-			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=2);", pageviews6Topic),
+			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=1);", pageviews6Topic),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err

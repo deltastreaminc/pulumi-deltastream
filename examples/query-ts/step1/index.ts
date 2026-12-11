@@ -9,14 +9,14 @@ if (!process.env.DELTASTREAM_API_KEY) {
 if (!process.env.DELTASTREAM_SERVER) {
     throw new Error("DELTASTREAM_SERVER is required");
 }
-if (!process.env.KAFKA_MSK_IAM_URIS) {
-    throw new Error("KAFKA_MSK_IAM_URIS is required");
+if (!process.env.KAFKA_SASL_URIS) {
+    throw new Error("KAFKA_SASL_URIS is required");
 }
-if (!process.env.KAFKA_MSK_IAM_ROLE_ARN) {
-    throw new Error("KAFKA_MSK_IAM_ROLE_ARN is required");
+if (!process.env.KAFKA_SASL_USERNAME) {
+    throw new Error("KAFKA_SASL_USERNAME is required");
 }
-if (!process.env.KAFKA_MSK_AWS_REGION) {
-    throw new Error("KAFKA_MSK_AWS_REGION is required");
+if (!process.env.KAFKA_SASL_PASSWORD) {
+    throw new Error("KAFKA_SASL_PASSWORD is required");
 }
 
 const provider = new deltastream.Provider("deltastream", {
@@ -33,7 +33,7 @@ const dbName = `pulumi_query_db_${suffix}`;
 const kafkaStoreName = `pulumi_query_kafka_${suffix}`;
 // Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 const pageviewsTopic = "pageviews";
-const pageviews6Topic = "pulumi_pageviews_6";
+const pageviews6Topic = "pageviews_pulumi_6";
 
 // Create database and use public namespace
 const db = new deltastream.Database("queryDb", {
@@ -43,14 +43,14 @@ const db = new deltastream.Database("queryDb", {
 // Use public namespace directly (auto-created with database)
 const nsName = "public";
 
-// Kafka store with AWS MSK IAM authentication
+// Kafka store (WarpStream) with SASL SCRAM-SHA-512 authentication
 const kafkaStore = new deltastream.Store("kafkaStore", {
     name: kafkaStoreName,
     kafka: {
-        uris: process.env.KAFKA_MSK_IAM_URIS,
-        mskIamRoleArn: process.env.KAFKA_MSK_IAM_ROLE_ARN,
-        mskAwsRegion: process.env.KAFKA_MSK_AWS_REGION,
-        saslHashFunction: "AWS_MSK_IAM",
+        uris: process.env.KAFKA_SASL_URIS,
+        saslHashFunction: "SHA512",
+        saslUsername: process.env.KAFKA_SASL_USERNAME,
+        saslPassword: process.env.KAFKA_SASL_PASSWORD,
     },
 }, { provider });
 
@@ -67,7 +67,7 @@ const pageviews6 = new deltastream.DeltaStreamObject("pageviews6Stream", {
     database: db.name,
     namespace: nsName,
     store: kafkaStore.name,
-    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=2);`,
+    sql: pulumi.interpolate`CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='${pageviews6Topic}','value.format'='json','topic.partitions'=1,'topic.replicas'=1);`,
 }, { provider });
 
 // Query: copy from pageviews stream into sink stream
