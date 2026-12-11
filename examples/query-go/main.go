@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/sha1"
 	"fmt"
 	"os"
 
@@ -26,45 +25,19 @@ func main() {
 			return err
 		}
 
-		// Derive a short suffix from stack and project to avoid global name collisions across test runs.
-		stackID := ctx.Stack() + "-" + ctx.Project()
-		h := sha1.Sum([]byte(stackID))
-		suffix := fmt.Sprintf("%x", h)[:6]
-
-		dbName := fmt.Sprintf("pulumi_query_db_%s", suffix)
-		kafkaStoreName := fmt.Sprintf("pulumi_query_kafka_%s", suffix)
+		// Shared database and store: created on demand by the test harness (EnsureFixtures), reused across runs.
+		dbName := "pulumi_query_db"
+		kafkaStoreName := "pulumi_query_kafka"
 		// Reuse existing Kafka topic 'pageviews' (pre-provisioned in test environment)
 		pageviewsTopic := "pageviews"
 		pageviews6Topic := fmt.Sprintf("pageviews_pulumi_6")
 
-		// Create database and use public namespace
-		db, err := deltastream.NewDatabase(ctx, "queryDb", &deltastream.DatabaseArgs{
-			Name: pulumi.String(dbName),
-		}, pulumi.Provider(prov))
-		if err != nil {
-			return err
-		}
-		// Use public namespace directly (auto-created with database); avoid invoke during preview
 		nsName := pulumi.String("public")
-
-		// Kafka store (simplified example)
-		kafkaStore, err := deltastream.NewStore(ctx, "kafkaStore", &deltastream.StoreArgs{
-			Name: pulumi.String(kafkaStoreName),
-			Kafka: (deltastream.KafkaInputsArgs{
-				Uris:             pulumi.String(saslUris),
-				SaslHashFunction: pulumi.String("SHA512"),
-				SaslUsername:     pulumi.StringPtr(saslUser),
-				SaslPassword:     pulumi.StringPtr(saslPass),
-			}).ToKafkaInputsPtrOutput(),
-		}, pulumi.Provider(prov))
-		if err != nil {
-			return err
-		}
 
 		// Pageviews stream
 		pageviews, err := deltastream.NewDeltaStreamObject(ctx, "pageviewsStream", &deltastream.DeltaStreamObjectArgs{
-			Database: db.Name, Namespace: nsName, Store: kafkaStore.Name,
-			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json');", pageviewsTopic),
+			Database: pulumi.String(dbName), Namespace: nsName, Store: pulumi.String(kafkaStoreName),
+			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_GO (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json');", pageviewsTopic),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err
@@ -72,8 +45,8 @@ func main() {
 
 		// Sink stream (PAGEVIEWS_6) for the query
 		pageviews6, err := deltastream.NewDeltaStreamObject(ctx, "pageviews6Stream", &deltastream.DeltaStreamObjectArgs{
-			Database: db.Name, Namespace: nsName, Store: kafkaStore.Name,
-			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6 (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=1);", pageviews6Topic),
+			Database: pulumi.String(dbName), Namespace: nsName, Store: pulumi.String(kafkaStoreName),
+			Sql: pulumi.Sprintf("CREATE STREAM PAGEVIEWS_6_GO (viewtime BIGINT, userid VARCHAR, pageid VARCHAR) WITH ('topic'='%s','value.format'='json','topic.partitions'=1,'topic.replicas'=1);", pageviews6Topic),
 		}, pulumi.Provider(prov))
 		if err != nil {
 			return err
