@@ -15,18 +15,30 @@ func main() {
 		apiKey := os.Getenv("DELTASTREAM_API_KEY")
 		server := os.Getenv("DELTASTREAM_SERVER")
 
-		// Shared fixtures (created outside Pulumi by EnsureFixtures; never created or deleted here).
-		dbName := os.Getenv("IT_DATABASE")
-		kafkaStoreName := os.Getenv("IT_KAFKA_STORE")
-		pgStoreName := os.Getenv("IT_POSTGRES_STORE")
-		sfStoreName := os.Getenv("IT_SNOWFLAKE_STORE")
-		if apiKey == "" || server == "" || dbName == "" || kafkaStoreName == "" || pgStoreName == "" || sfStoreName == "" {
+		saslUris := os.Getenv("KAFKA_SASL_URIS")
+		saslUser := os.Getenv("KAFKA_SASL_USERNAME")
+		saslPass := os.Getenv("KAFKA_SASL_PASSWORD")
+		if apiKey == "" || server == "" || saslUris == "" || saslUser == "" || saslPass == "" {
 			return nil
 		}
 
+		pgUris := os.Getenv("POSTGRES_URIS")
+		pgUser := os.Getenv("POSTGRES_USERNAME")
+		pgPass := os.Getenv("POSTGRES_PASSWORD")
 		pgDatabase := os.Getenv("POSTGRES_DATABASE")
 		pgCdcSlotName := os.Getenv("POSTGRES_CDC_SLOT")
-		if pgCdcSlotName == "" {
+		if pgUris == "" || pgUser == "" || pgPass == "" || pgCdcSlotName == "" {
+			return nil
+		}
+
+		uris := os.Getenv("SNOWFLAKE_URIS")
+		account := os.Getenv("SNOWFLAKE_ACCOUNT_ID")
+		role := os.Getenv("SNOWFLAKE_ROLE_NAME")
+		user := os.Getenv("SNOWFLAKE_USERNAME")
+		wh := os.Getenv("SNOWFLAKE_WAREHOUSE_NAME")
+		cloudRegion := os.Getenv("SNOWFLAKE_CLOUD_REGION")
+		clientKey := os.Getenv("SNOWFLAKE_CLIENT_KEY")
+		if apiKey == "" || server == "" || uris == "" || account == "" || role == "" || user == "" || wh == "" || cloudRegion == "" || clientKey == "" {
 			return nil
 		}
 
@@ -43,18 +55,73 @@ func main() {
 		h := sha1.Sum([]byte(stackID))
 		suffix := fmt.Sprintf("%x", h)[:6]
 
+		dbName := fmt.Sprintf("pulumi_app_db_%s", suffix)
+		kafkaStoreName := fmt.Sprintf("pulumi_app_kafka_%s", suffix)
+		sfStoreName := fmt.Sprintf("pulumi_snowflake_store_%s", suffix)
+		pgStoreName := fmt.Sprintf("pulumi_postgres_store_%s", suffix)
+
 		userlogChangelogName := fmt.Sprintf("pulumi_userlog_%s", suffix)
 		pgTableName := "pulumi_userlog"
 		pgCdcStreamName := fmt.Sprintf("pulumi_pg_cdc_%s", suffix)
 		sfTableName := "sf_pulumi_userlog"
 
-		// Use the shared database's public namespace.
+		// Create database and use public namespace
+		db, err := deltastream.NewDatabase(ctx, "appDb", &deltastream.DatabaseArgs{
+			Name: pulumi.String(dbName),
+		}, pulumi.Provider(prov))
+		if err != nil {
+			return err
+		}
+		// Use public namespace directly (auto-created with database)
 		nsName := pulumi.String("public")
 
+		// Kafka store
+		kafkaStore, err := deltastream.NewStore(ctx, "kafkaStore", &deltastream.StoreArgs{
+			Name: pulumi.String(kafkaStoreName),
+			Kafka: (deltastream.KafkaInputsArgs{
+				Uris:             pulumi.String(saslUris),
+				SaslHashFunction: pulumi.String("SHA512"),
+				SaslUsername:     pulumi.StringPtr(saslUser),
+				SaslPassword:     pulumi.StringPtr(saslPass),
+			}).ToKafkaInputsPtrOutput(),
+		}, pulumi.Provider(prov))
+		if err != nil {
+			return err
+		}
+
+		sfStore, err := deltastream.NewStore(ctx, "snowflake-store", &deltastream.StoreArgs{
+			Name: pulumi.String(sfStoreName),
+			Snowflake: (deltastream.SnowflakeInputsArgs{
+				Uris:          pulumi.String(uris),
+				AccountId:     pulumi.String(account),
+				RoleName:      pulumi.String(role),
+				Username:      pulumi.String(user),
+				WarehouseName: pulumi.String(wh),
+				CloudRegion:   pulumi.String(cloudRegion),
+				ClientKey:     pulumi.String(clientKey),
+			}).ToSnowflakeInputsPtrOutput(),
+		}, pulumi.Provider(prov))
+		if err != nil {
+			return err
+		}
+
+		pgStore, err := deltastream.NewStore(ctx, "pgstore", &deltastream.StoreArgs{
+			Name: pulumi.String(pgStoreName),
+			Postgres: &deltastream.PostgresInputsArgs{
+				Uris:        pulumi.String(pgUris),
+				Username:    pulumi.String(pgUser),
+				Password:    pulumi.String(pgPass),
+				TlsDisabled: pulumi.Bool(false),
+			},
+		}, pulumi.Provider(prov))
+		if err != nil {
+			return err
+		}
+
 		userlog, err := deltastream.NewDeltaStreamObject(ctx, "usersChangelog", &deltastream.DeltaStreamObjectArgs{
-			Database:  pulumi.String(dbName),
+			Database:  db.Name,
 			Namespace: nsName,
-			Store:     pulumi.String(kafkaStoreName),
+			Store:     kafkaStore.Name,
 			Sql: pulumi.Sprintf(
 				`CREATE CHANGELOG %s (
 					userid VARCHAR,
@@ -73,9 +140,9 @@ func main() {
 		}
 
 		userlogTable, err := deltastream.NewDeltaStreamObject(ctx, "userlogTable", &deltastream.DeltaStreamObjectArgs{
-			Database:  pulumi.String(dbName),
+			Database:  db.Name,
 			Namespace: nsName,
-			Store:     pulumi.String(pgStoreName),
+			Store:     pgStore.Name,
 			Sql: pulumi.Sprintf(
 				`CREATE TABLE %s (
 					userid VARCHAR,
@@ -88,7 +155,7 @@ func main() {
 					'postgresql.table.name'='%s'
 				);`,
 				pgTableName,
-				pulumi.String(pgStoreName),
+				pgStore.Name,
 				pgDatabase,
 				pgTableName,
 			),
@@ -98,9 +165,9 @@ func main() {
 		}
 
 		userlogCdcStream, err := deltastream.NewDeltaStreamObject(ctx, "userlogCdcStream", &deltastream.DeltaStreamObjectArgs{
-			Database:  pulumi.String(dbName),
+			Database:  db.Name,
 			Namespace: nsName,
-			Store:     pulumi.String(pgStoreName),
+			Store:     pgStore.Name,
 			Sql: pulumi.Sprintf(
 				`CREATE STREAM %s(
 					op VARCHAR,
@@ -116,7 +183,7 @@ func main() {
 					'postgresql.table.name'='%s'
 				);`,
 				pgCdcStreamName,
-				pulumi.String(pgStoreName),
+				pgStore.Name,
 				pgDatabase,
 				pgTableName,
 			),
@@ -126,9 +193,9 @@ func main() {
 		}
 
 		sfTable, err := deltastream.NewDeltaStreamObject(ctx, "snowflakeTable", &deltastream.DeltaStreamObjectArgs{
-			Database:  pulumi.String(dbName),
+			Database:  db.Name,
 			Namespace: nsName,
-			Store:     pulumi.String(sfStoreName),
+			Store:     sfStore.Name,
 			Sql: pulumi.Sprintf(
 				`CREATE TABLE %s (
 					userid VARCHAR,

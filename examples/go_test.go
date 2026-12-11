@@ -337,7 +337,6 @@ func TestQueryGo(t *testing.T) {
 	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
 		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
-	EnsureFixtures(t, QueryFixtures)
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "query-go"),
 		DestroyOnCleanup:         true,
@@ -347,8 +346,9 @@ func TestQueryGo(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"IT_DATABASE=" + QueryFixtures.Database,
-			"IT_KAFKA_STORE=" + QueryFixtures.KafkaStore,
+			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
+			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
+			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
 		},
 		ExtraRuntimeValidation: func(t *testing.T, stackInfo integration.RuntimeValidationStackInfo) {
 			if pv, ok := stackInfo.Outputs["pageviews_fqn"]; ok {
@@ -387,10 +387,6 @@ func TestApplicationGo(t *testing.T) {
 	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
 		t.Skip("Skipping Application test: missing Kafka SASL credentials")
 	}
-	if creds.PostgresUris == "" || creds.PostgresUsername == "" || creds.PostgresPassword == "" || creds.SnowflakeUris == "" || creds.SnowflakeClientKey == "" {
-		t.Skip("Skipping Application test: missing Postgres or Snowflake credentials")
-	}
-	EnsureFixtures(t, AppFixtures)
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "application-go"),
 		DestroyOnCleanup:         true,
@@ -400,10 +396,21 @@ func TestApplicationGo(t *testing.T) {
 		Env: []string{
 			"DELTASTREAM_API_KEY=" + apiKey,
 			"DELTASTREAM_SERVER=" + server,
-			"IT_DATABASE=" + AppFixtures.Database,
-			"IT_KAFKA_STORE=" + AppFixtures.KafkaStore,
-			"IT_POSTGRES_STORE=" + AppFixtures.PostgresStore,
-			"IT_SNOWFLAKE_STORE=" + AppFixtures.SnowflakeStore,
+			"KAFKA_SASL_URIS=" + creds.SaslKafkaUris,
+			"KAFKA_SASL_USERNAME=" + creds.SaslUser,
+			"KAFKA_SASL_PASSWORD=" + creds.SaslPass,
+
+			"SNOWFLAKE_URIS=" + creds.SnowflakeUris,
+			"SNOWFLAKE_ACCOUNT_ID=" + creds.SnowflakeAccountId,
+			"SNOWFLAKE_ROLE_NAME=" + creds.SnowflakeRoleName,
+			"SNOWFLAKE_USERNAME=" + creds.SnowflakeUsername,
+			"SNOWFLAKE_WAREHOUSE_NAME=" + creds.SnowflakeWarehouseName,
+			"SNOWFLAKE_CLOUD_REGION=" + creds.SnowflakeCloudRegion,
+			"SNOWFLAKE_CLIENT_KEY=" + creds.SnowflakeClientKey,
+
+			"POSTGRES_URIS=" + creds.PostgresUris,
+			"POSTGRES_USERNAME=" + creds.PostgresUsername,
+			"POSTGRES_PASSWORD=" + creds.PostgresPassword,
 			"POSTGRES_DATABASE=" + creds.PostgresDatabase,
 			"POSTGRES_CDC_SLOT=" + creds.PostgresCdcSlotName,
 		},

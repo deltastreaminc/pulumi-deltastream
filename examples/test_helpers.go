@@ -121,11 +121,3 @@ func getCredentials(t *testing.T) (string, string) {
 	}
 	return creds.APIKey, creds.Server
 }
-
-// readCreds unmarshals examples/credentials.yaml into out.
-func readCreds(t *testing.T, out interface{}) {
-	t.Helper()
-	data, err := os.ReadFile("credentials.yaml")
-	require.NoError(t, err)
-	require.NoError(t, yaml.Unmarshal(data, out))
-}
