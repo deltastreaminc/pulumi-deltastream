@@ -337,7 +337,6 @@ func TestQueryGo(t *testing.T) {
 	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
 		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
-	EnsureFixtures(t, QueryFixtures)
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "query-go"),
 		DestroyOnCleanup:         true,
@@ -388,7 +387,6 @@ func TestApplicationGo(t *testing.T) {
 	if creds.SaslKafkaUris == "" || creds.SaslUser == "" || creds.SaslPass == "" {
 		t.Skip("Skipping Application test: missing Kafka SASL credentials")
 	}
-	EnsureFixtures(t, AppFixtures)
 	opts := getGoBaseOptions(t).With(integration.ProgramTestOptions{
 		Dir:                      filepath.Join(getCwd(t), "application-go"),
 		DestroyOnCleanup:         true,

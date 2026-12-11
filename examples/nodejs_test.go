@@ -48,7 +48,6 @@ func TestQueryTs(t *testing.T) {
 		t.Skip("Skipping Query test: missing Kafka SASL credentials")
 	}
 
-	EnsureFixtures(t, QueryFixtures)
 	step1Dir := filepath.Join(getCwd(t), "query-ts", "step1")
 	step2Dir := filepath.Join(getCwd(t), "query-ts", "step2")
 
