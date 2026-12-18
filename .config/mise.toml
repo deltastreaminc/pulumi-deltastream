@@ -7,7 +7,7 @@ PULUMI_HOME = "{{config_root}}/.pulumi"
 
 [tools]
 # Language runtimes
-go      = "1.27.1"   # matches go.mod; avoids toolchain auto-download in CI
+go      = "1.27.5"   # matches go.mod; avoids toolchain auto-download in CI
 node    = "26.8.1"   # matches @types/node 26; @pulumi/pulumi requires Node >=22
 python  = "3.11.15"  # 3.11.8 predates SLSA attestations (added mid-2024); 3.11.15 is latest 3.11 patch with attestations
 # .NET: vfox backend used because the native dotnet backend has Windows issues
@@ -24,7 +24,7 @@ java    = "corretto-11"  # Pulumi Java SDK build.gradle requires languageVersion
 "github:pulumi/schema-tools"  = "0.7.1"
 
 # Linting
-golangci-lint = "2.13.2"  # must be built with go >= module's go version (1.27); v1.x built with go1.24 fails
+"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"  # built from source with the go above: no release binary reads Go 1.27.5 yet (2.16.0 is built with go1.27.4)
 
 [settings]
 experimental            = true   # Required for go: and github: binary backends

@@ -4,4 +4,5 @@
 # Example: override golangci-lint to a different version for local experiments.
 
 [tools]
-golangci-lint = "2.13.2"  # must be built with go >= module's go version (1.27)
+# golangci-lint: set in .config/mise.toml only (built from source with Go 1.27.5); an override here
+# with a prebuilt release breaks lint ("export data version 5 is greater than maximum supported").
