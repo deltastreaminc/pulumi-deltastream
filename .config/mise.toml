@@ -7,7 +7,7 @@ PULUMI_HOME = "{{config_root}}/.pulumi"
 
 [tools]
 # Language runtimes
-go      = "1.27.1"   # matches go.mod; avoids toolchain auto-download in CI
+go      = "1.27.5"   # matches go.mod; avoids toolchain auto-download in CI
 node    = "26.8.1"   # matches @types/node 26; @pulumi/pulumi requires Node >=22
 python  = "3.11.15"  # 3.11.8 predates SLSA attestations (added mid-2024); 3.11.15 is latest 3.11 patch with attestations
 # .NET: vfox backend used because the native dotnet backend has Windows issues
